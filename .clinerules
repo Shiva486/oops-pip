@@ -3,3 +3,4 @@
 - Never change decisions marked "must not change". The LLM never decides math correctness.
 - Do not add dependencies without asking.
 - After the change, run the task's tests, then summarize what changed and what to verify.
+- Read docs/09-build-log.md before each task. After each task, append any deviations from the docs and any follow-ups for later tasks.

@@ -17,3 +17,30 @@ body {
   font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
 }
 
+/* The answer box moves 6 px left and right once, in 300 ms. */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* Pip moves 3 px up and down in a 2 s loop. */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Pip moves up 6 px once (the "happy" mood). */
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.shake { animation: shake 300ms ease-in-out 1; }
+.bob { animation: bob 2s ease-in-out infinite; }
+.hop { animation: hop 300ms ease-out 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .bob, .hop { animation: none; }
+}
+

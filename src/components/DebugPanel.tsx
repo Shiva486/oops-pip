@@ -1,8 +1,6 @@
+import type { LineSource } from "@/lib/lines/resolve";
 import { LESSONS } from "@/lib/math/lessons";
 import type { PlannedItem } from "@/lib/math/types";
-
-// Matches LineSource in lib/lines/resolve.ts (05c, section 5c.5), which arrives in H8.
-type LineSource = "fixed" | "pack" | "cache" | "llm" | "fallback";
 
 interface Props {
   seed: number;

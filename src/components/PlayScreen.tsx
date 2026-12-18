@@ -14,12 +14,15 @@ import SpeechBubble from "@/components/SpeechBubble";
 import VerdictButtons from "@/components/VerdictButtons";
 import StrategyVisual from "@/components/visuals/StrategyVisual";
 import { useEventLog } from "@/hooks/useEventLog";
+import { useLine } from "@/hooks/useLine";
 import { deriveItems } from "@/lib/engine/derive";
 import { summarizeRound } from "@/lib/engine/mastery";
 import { isTutorial, planRound, ROUND_SIZE } from "@/lib/engine/planRound";
 import { mistakeWeight } from "@/lib/engine/weights";
 import type { PlayFlags } from "@/lib/flags";
-import { fallbackLine, STUCK_LINE } from "@/lib/lines/fallbacks";
+import { STUCK_LINE } from "@/lib/lines/fallbacks";
+import type { LineContext } from "@/lib/lines/keys";
+import type { LineSource } from "@/lib/lines/resolve";
 import { LESSONS } from "@/lib/math/lessons";
 import { checkAnswer } from "@/lib/math/problems";
 import { createRng } from "@/lib/math/rng";
@@ -56,38 +59,43 @@ const FALSE_ALARM_LINE = "Let's check with the dots! I got it right this time!";
 interface Say {
   text: string | null;
   mood: PipMood;
+  source: LineSource | null;   // where the text on screen came from; null while the dots show
 }
 
-// What Pip says and how Pip looks (05d, section 5d.4). For now the "oops" line
-// is STUCK_LINE or fallbackLine, and the "aha" line is fallbackLine (H8 adds the model).
-function say(play: PlayState, item: PlannedItem): Say {
+// A line from useLine: text is null (and source null) until it is ready.
+interface Resolved {
+  text: string | null;
+  source: LineSource | null;
+}
+
+// What Pip says and how Pip looks (05d, section 5d.4). The "oops" line and the
+// "aha" line come from useLine; every other line is fixed text.
+function say(play: PlayState, item: PlannedItem, oops: Resolved, aha: Resolved): Say {
   switch (play.phase) {
     case "thinking":
-      return { text: null, mood: "thinking" };
+      return { text: null, mood: "thinking", source: null };
     case "verdict":
-      return { text: `I think it's ${item.shownAnswer}!`, mood: "idle" };
+      return { text: `I think it's ${item.shownAnswer}!`, mood: "idle", source: "fixed" };
     case "fix":
-      if (play.wrongTries === 1) return { text: NOT_YET_LINE, mood: "encouraging" };
-      if (play.verdict === "yes") return { text: MISS_LINE, mood: "curious" };
-      return {
-        text:
-          item.mistakeId === "stuck" || item.mistakeId === null
-            ? STUCK_LINE
-            : fallbackLine({ kind: "oops", problem: item.problem, mistakeId: item.mistakeId }),
-        mood: "surprised",
-      };
+      if (play.wrongTries === 1) {
+        return { text: NOT_YET_LINE, mood: "encouraging", source: "fixed" };
+      }
+      if (play.verdict === "yes") return { text: MISS_LINE, mood: "curious", source: "fixed" };
+      if (item.mistakeId === "stuck" || item.mistakeId === null) {
+        return { text: STUCK_LINE, mood: "surprised", source: "fixed" };
+      }
+      return { text: oops.text, mood: "surprised", source: oops.source };
     case "feedback":
       if (item.mistakeId === null && play.verdict === "oops") {
-        return { text: FALSE_ALARM_LINE, mood: "happy" };
+        return { text: FALSE_ALARM_LINE, mood: "happy", source: "fixed" };
       }
-      if (play.wrongTries === 2) return { text: TOGETHER_LINE, mood: "encouraging" };
-      return {
-        text: fallbackLine({ kind: "aha", problem: item.problem, mistakeId: null }),
-        mood: "happy",
-      };
+      if (play.wrongTries === 2) {
+        return { text: TOGETHER_LINE, mood: "encouraging", source: "fixed" };
+      }
+      return { text: aha.text, mood: "happy", source: aha.source };
     case "roundEnd":
       // RoundEnd draws its own title and mood (it knows if the lesson is mastered).
-      return { text: null, mood: "happy" };
+      return { text: null, mood: "happy", source: null };
   }
 }
 
@@ -253,6 +261,19 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   const weights: Record<string, number> = {};
   for (const id of LESSONS[lessonId].mistakeIds) weights[id] = mistakeWeight(id, events);
 
+  // Both lines are requested as soon as the item starts, so they are usually
+  // ready before the child taps. A null ctx means: not ready yet, Pip is right,
+  // or the mistake is "stuck" (that one has a fixed line).
+  const current = play ? play.plan[play.index] : null;
+  const oopsCtx: LineContext | null =
+    current !== null && current.mistakeId !== null && current.mistakeId !== "stuck"
+      ? { kind: "oops", problem: current.problem, mistakeId: current.mistakeId }
+      : null;
+  const ahaCtx: LineContext | null =
+    current !== null ? { kind: "aha", problem: current.problem, mistakeId: null } : null;
+  const oopsLine = useLine(oopsCtx, flags);
+  const ahaLine = useLine(ahaCtx, flags);
+
   if (!play) {
     // The log is not ready yet: Pip alone, no items.
     return (
@@ -263,7 +284,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   }
 
   const item = play.plan[play.index];
-  const { text, mood } = say(play, item);
+  const { text, mood, source } = say(play, item, oopsLine, ahaLine);
 
   return (
     <main className="flex flex-1 flex-col gap-2 p-2">
@@ -349,7 +370,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
           plan={play.plan}
           index={play.index}
           weights={weights}
-          lineSource={null}
+          lineSource={source}
         />
       )}
     </main>

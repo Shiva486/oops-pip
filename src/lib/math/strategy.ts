@@ -36,3 +36,16 @@ const STEPS: Record<LessonId, (p: Problem) => StrategySteps> = {
 export function strategySteps(p: Problem): StrategySteps {
   return STEPS[p.lessonId](p);
 }
+
+// The words that describe the steps of one problem, for the "aha" prompt
+// (05c, section 5c.6). `c` is the correct answer. It is worked out from the
+// steps, because problems.ts imports mistakes.ts, which imports this file.
+const DETAIL: Record<LessonId, (p: Problem, s: StrategySteps) => string> = {
+  L1: (_p, s) => `start at ${s.first}, hop ${s.stepOne} times, land on ${s.first + s.stepOne}`,
+  L2: (p, s) => `${p.a} and ${s.stepOne} make 10, then ${s.stepTwo} more makes ${10 + s.stepTwo}`,
+  L3: (_p, s) => `take away ${s.stepOne} to reach 10, then ${s.stepTwo} more, and ${10 - s.stepTwo} are left`,
+};
+
+export function strategyDetail(p: Problem): string {
+  return DETAIL[p.lessonId](p, strategySteps(p));
+}

@@ -1,4 +1,5 @@
-import type { Mistake, MistakeId, Problem } from "./types";
+import { strategySteps } from "./strategy";
+import type { LessonMistakeId, Mistake, MistakeId, Problem } from "./types";
 
 export const MISTAKES: Record<MistakeId, Mistake> = {
   countStart: {
@@ -67,4 +68,31 @@ export function applyMistake(mistakeId: MistakeId, p: Problem): number {
     throw new Error(`applyMistake: ${mistakeId} does not belong to lesson ${p.lessonId}`);
   }
   return mistake.apply(p);
+}
+
+// What Pip did, in words, for the "oops" prompt (05c, section 5c.6).
+// `w` is Pip's wrong answer; `s1` and `s2` are stepOne and stepTwo.
+const DETAIL: Record<
+  LessonMistakeId,
+  (p: Problem, w: number, s1: number, s2: number) => string
+> = {
+  countStart: (p, w) =>
+    `said ${Math.max(p.a, p.b)} for the first hop, so landed on ${w}, one hop short`,
+  countExtra: (p, w) => {
+    const small = Math.min(p.a, p.b);
+    return `hopped ${small + 1} times instead of ${small} and landed on ${w}`;
+  },
+  forgotLeftover: (p, _w, s1, s2) =>
+    `used ${s1} of the ${p.b} to make 10, then forgot the ${s2} left over`,
+  addedWhole: (p, w, _s1, s2) =>
+    `made 10, then added all ${p.b} instead of the ${s2} left over, and got ${w}`,
+  smallerFromBigger: (p, w, s1) =>
+    `in the ones, took ${s1} from ${p.b} instead of taking ${p.b} from ${p.a}, and got ${w}`,
+  stoppedAtTen: (_p, _w, s1, s2) =>
+    `took away ${s1} to get to 10, then forgot to take away ${s2} more`,
+};
+
+export function mistakeDetail(mistakeId: LessonMistakeId, p: Problem): string {
+  const { stepOne, stepTwo } = strategySteps(p);
+  return DETAIL[mistakeId](p, applyMistake(mistakeId, p), stepOne, stepTwo);
 }

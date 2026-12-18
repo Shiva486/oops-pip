@@ -27,6 +27,7 @@ export function useEventLog(): EventLog {
   // the first client render match. The three updates land in one render.
   useEffect(() => {
     const stored = loadState();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading from localStorage after mount avoids a hydration mismatch
     setEvents(stored.events);
     setSettings(stored.settings);
     setReady(true);

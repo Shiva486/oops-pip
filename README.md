@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Oops, Pip!
 
-## Getting Started
+A grade 1–2 math game in which the child checks the work of Pip, a small robot learning math: Pip answers, the child taps **Yes!** or **Oops!**, and then fixes Pip's mistake with a dot visual that shows the strategy step by step.
+Each lesson pairs one strategy (Make ten, Take away) with the mistakes Pip makes, and all correctness comes from pure functions, so the app is fully playable with the LLM off.
 
-First, run the development server:
+## Run it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Node 24 and npm 11 are what it was built with.
+
+```powershell
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local` in the project root (it is git-ignored):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+OPENROUTER_API_KEY=...
+OPENROUTER_MODEL=google/gemini-2.5-flash-lite
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The key is optional. Without it, Pip uses the shipped line pack and the fixed fallback lines.
 
-## Learn More
+```powershell
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Then open <http://localhost:3000>. Other commands: `npm test` (unit tests), `npm run build`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## URL flags
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Flags are read only on the Play page, so open a Play URL directly, for example `/play/L2?seed=42&debug=1`.
 
-## Deploy on Vercel
+| Flag | Effect |
+|---|---|
+| `?seed=42` | Seeds the round plan, so a session can be repeated exactly. |
+| `?debug=1` | Shows the debug panel: seed, round plan, mistake weights and the source of Pip's line. |
+| `?llm=off` | Never calls `/api/line`. Lines come from the pack, the cache or the fixed fallbacks. |
+| `?pack=off` | Ignores the shipped line pack, so lines come from the cache, the model or the fallbacks. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Script | What it does |
+|---|---|
+| `npm run gen:lines` | Offline. Asks the model for Pip's lines, validates each one and writes the gaps into `src/data/lines.json`. Needs `.env.local`. |
+| `npm run eval:lines` | Offline, no network. Runs every validator over `src/data/lines.json` and prints the pass rate. |
+
+## Design documents
+
+The design, decisions and build plan are in [`docs/`](docs/). Start with [`docs/00-verdict-and-decisions.md`](docs/00-verdict-and-decisions.md). The build log is [`docs/09-build-log.md`](docs/09-build-log.md).

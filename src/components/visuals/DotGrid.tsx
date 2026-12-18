@@ -58,6 +58,25 @@ function Ring({ cx, cy, highlight = false }: { cx: number; cy: number; highlight
   );
 }
 
+// A crossed-out dot: a ring with a diagonal line through it, never a faded
+// dot, so the state does not rely on color (03, section 3.7).
+function CrossedDot({ cx, cy, highlight = false }: { cx: number; cy: number; highlight?: boolean }) {
+  return (
+    <g>
+      <Ring cx={cx} cy={cy} highlight={highlight} />
+      <line
+        x1={cx - 11}
+        y1={cy + 11}
+        x2={cx + 11}
+        y2={cy - 11}
+        stroke={INK}
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
 // An empty ten-frame: 2 rows x 5 columns.
 function Frame({ x, y }: { x: number; y: number }) {
   return (
@@ -134,6 +153,57 @@ const DRAWINGS: Partial<Record<LessonId, Drawing>> = {
         `${s.first} dots and ${s.stepOne} highlighted rings fill the first frame, ` +
         `${s.stepTwo} rings are left in the second`;
       return level === 1 ? base : `${base}. Labels ${s.trail[0]} and ${s.stepTwo}`;
+    },
+  },
+  // L3, 13 − 4. Level 0: 10 dots in frame 1 and 3 dots in frame 2. Level 1:
+  // the 3 dots in frame 2 are crossed out, highlighted. Level 2: 1 more dot is
+  // crossed out at the end of frame 1. Each label sits under its frame and
+  // carries its step number, because the strategy runs right to left:
+  // "① take 3" under frame 2, "② take 1" under frame 1. The 9 dots left stay
+  // plain. 💡 is hidden at level 2, so the right label may use its corner.
+  L3: {
+    draw: (s, level) => {
+      const ten = s.trail[0];
+      const keptInFirst = level === 2 ? ten - s.stepTwo : ten;
+      return (
+        <>
+          <Frame x={FRAME_ONE_X} y={FRAME_Y} />
+          <Frame x={FRAME_TWO_X} y={FRAME_Y} />
+          {indices(0, keptInFirst).map((i) => (
+            <Dot key={`d${i}`} {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+          ))}
+          {level === 2 &&
+            indices(keptInFirst, s.stepTwo).map((i) => (
+              <CrossedDot key={`x${i}`} highlight {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+            ))}
+          {indices(0, s.stepOne).map((i) =>
+            level === 0 ? (
+              <Dot key={`e${i}`} {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
+            ) : (
+              <CrossedDot key={`e${i}`} highlight {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
+            ),
+          )}
+          {level === 2 && (
+            <>
+              <Label x={FRAME_ONE_X + FRAME_W / 2} text={`② take ${s.stepTwo}`} />
+              <Label x={FRAME_TWO_X + FRAME_W / 2} text={`① take ${s.stepOne}`} />
+            </>
+          )}
+        </>
+      );
+    },
+    describe: (s, level) => {
+      const ten = s.trail[0];
+      const start = `${ten} dots and ${s.stepOne} dots`;
+      if (level === 0) return start;
+      const base = `${start}, the ${s.stepOne} in the second frame are crossed out`;
+      if (level === 1) return base;
+      // Spoken as "Step 1" and "Step 2": a screen reader may read ① as
+      // "circled digit one".
+      return (
+        `${base}, then ${s.stepTwo} more in the first frame, ` +
+        `${ten - s.stepTwo} are left. Step 1, take ${s.stepOne}. Step 2, take ${s.stepTwo}`
+      );
     },
   },
 };

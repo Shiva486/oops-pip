@@ -5,7 +5,7 @@ export const LESSON_ORDER: readonly LessonId[] = LESSON_IDS;
 
 // The lessons whose visual is built, in LESSON_ORDER order.
 // Tasks in 06 extend it. Home shows a card only for these lessons.
-export const PLAYABLE_LESSONS: readonly LessonId[] = ["L2"];
+export const PLAYABLE_LESSONS: readonly LessonId[] = ["L2", "L3"];
 
 export const LESSONS: Record<LessonId, Lesson> = {
   L1: {

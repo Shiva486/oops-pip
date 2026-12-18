@@ -69,3 +69,13 @@
 - Checked: `npm test` 94 passing, `npx tsc --noEmit`, `npm run build` and ESLint on `useSpeech.ts` and `PlayScreen.tsx` exit 0.
 - Not done: every browser check (speech after the first tap, 🔊, a late model line, speech stopping on Next, `readAloud: false` in `oopspip:state`). No browser or audio was available to the agent. Note that `getVoices()` can be empty on first call in Chrome, so the first line may use the default voice. H13 should hear it on the call browser.
 - H9 is not committed.
+## H10
+- `DotGrid` has a new small part, `CrossedDot`: a highlighted ring (r=10, 4 px stroke) with a 4 px diagonal line from bottom-left to top-right. Crossed-out dots are always highlighted, because 03 says so for level 1. At level 2 I also highlighted the extra one in frame 1, since 03 does not say.
+- The L3 entry draws 10 dots in frame 1 (`trail[0]`) and `stepOne` dots in frame 2. Level 1 crosses out all of frame 2. Level 2 crosses out the last `stepTwo` cells of frame 1, so the `10 − stepTwo` plain dots are the first cells. Each label sits under the frame it refers to and carries a step number, because the strategy runs right to left while children read left to right: "② take {stepTwo}" under frame 1 and "① take {stepOne}" under frame 2. For 13−4 that is "② take 1" on the left and "① take 3" on the right. 03 gives only "take 3" and "take 1"; the step numbers were added after review. The `aria-label` ends "Step 1, take 3. Step 2, take 1": it spells the steps out, because a screen reader may read ① as "circled digit one".
+- The labels are wider now (about 100 px at 24 px bold), so the right label (centred at x=242, about x 192–292) runs into the 💡 corner (x 280–344). That is fine, because 💡 is hidden at level 2, the only level with labels. It rests on Segoe UI or system-ui having the ① and ② glyphs; check them on the call browser.
+- Bounds hold for every usable L3 problem: `stepOne` is 1–8 and `stepTwo` is 1–8, so both fit in one frame. The frames and labels use the H5 positions, so the 💡 corner stays clear.
+- Checked: `npm test` 94 passing; `npx tsc --noEmit`, `npm run build` and ESLint on both files exit 0. Server-rendered SVG for 13−4: level 0 has 13 filled dots; level 1 has 10 dots and 3 crossed out; level 2 has 9 plain dots, 4 crossed out, and the labels "② take 1" (x=78) / "① take 3" (x=242).
+- Not done: the browser checks (two cards on Home, `/play/L3` opens, no scroll at 360x640, a full Take away round). No browser was available to the agent.
+- Follow-up for H11: `gen:lines` now covers L3, because `PLAYABLE_LESSONS` includes it (54 problems, 162 lines, as planned).
+- H10 is not committed.
+

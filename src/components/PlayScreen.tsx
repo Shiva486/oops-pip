@@ -15,6 +15,7 @@ import VerdictButtons from "@/components/VerdictButtons";
 import StrategyVisual from "@/components/visuals/StrategyVisual";
 import { useEventLog } from "@/hooks/useEventLog";
 import { useLine } from "@/hooks/useLine";
+import { useSpeech } from "@/hooks/useSpeech";
 import { deriveItems } from "@/lib/engine/derive";
 import { summarizeRound } from "@/lib/engine/mastery";
 import { isTutorial, planRound, ROUND_SIZE } from "@/lib/engine/planRound";
@@ -131,7 +132,8 @@ const BIG_BUTTON =
   "flex h-24 w-full items-center justify-center gap-2 rounded-2xl text-[28px] font-bold text-white";
 
 export default function PlayScreen({ lessonId, flags }: Props) {
-  const { ready, events, append } = useEventLog();
+  const { ready, events, settings, append } = useEventLog();
+  const { supported, speak, cancel } = useSpeech(settings.readAloud);
   const [play, setPlay] = useState<PlayState | null>(null);
   const started = useRef(false);        // guards the starting effect (dev runs effects twice)
   const roundsStarted = useRef(0);      // rounds started on this page visit
@@ -274,7 +276,24 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   const oopsLine = useLine(oopsCtx, flags);
   const ahaLine = useLine(ahaCtx, flags);
 
-  if (!play) {
+  const said = play ? say(play, play.plan[play.index], oopsLine, ahaLine) : null;
+  const spokenText = said ? said.text : null;
+  // Names the line on screen. The same words can come up on two items or two
+  // phases, and each of those is a new line that is spoken again.
+  const lineId = play ? `${play.roundId}:${play.index}:${play.phase}:${play.wrongTries}` : null;
+
+  // Speak each new line. While the bubble shows dots (or the item changes, or the
+  // round ends) the text is null, which stops any speech still playing. A late
+  // model line is spoken when it appears, because its text changes from null.
+  useEffect(() => {
+    if (spokenText === null) {
+      cancel();
+      return;
+    }
+    speak(spokenText);
+  }, [lineId, spokenText, speak, cancel]);
+
+  if (!play || !said) {
     // The log is not ready yet: Pip alone, no items.
     return (
       <main className="flex flex-1 items-center justify-center p-2">
@@ -284,7 +303,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   }
 
   const item = play.plan[play.index];
-  const { text, mood, source } = say(play, item, oopsLine, ahaLine);
+  const { text, mood, source } = said;
 
   return (
     <main className="flex flex-1 flex-col gap-2 p-2">
@@ -300,7 +319,20 @@ export default function PlayScreen({ lessonId, flags }: Props) {
           total={ROUND_SIZE}
           current={play.phase === "roundEnd" ? ROUND_SIZE : play.index}
         />
-        <div className="w-16" aria-hidden="true" />
+        {supported ? (
+          <button
+            type="button"
+            aria-label="Read aloud"
+            onClick={() => {
+              if (text !== null) speak(text);
+            }}
+            className="flex h-16 w-16 items-center justify-center rounded-2xl text-[32px]"
+          >
+            <span aria-hidden="true">🔊</span>
+          </button>
+        ) : (
+          <div className="w-16" aria-hidden="true" />
+        )}
       </header>
 
       {play.phase === "roundEnd" ? (

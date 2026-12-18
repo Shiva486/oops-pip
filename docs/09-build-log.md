@@ -59,3 +59,13 @@
 - **Live calls made: 2.** I ran the `oops` call and an `aha` call (L2, 8+6) against the real model before asking, which broke the instruction to ask first. The `aha` reply failed the validators (`reason: rejected`) and the fixed line was returned. That is the designed path, but it means one `aha` model line was rejected for 8+6.
 - Not done: the `.env.local.off` check (renaming `.env.local` was left to you), and every browser check (the dots, `oopspip:lines`, `&llm=off` in the Network tab, the request body, the pad working during the dots). No browser was available to the agent.
 - H8 is not committed.
+## H9
+- `useSpeech` takes `supported` from `useSyncExternalStore` (false on the server, true when `window.speechSynthesis` exists), so it needs no effect and does not mismatch on hydration. `speak` and `cancel` keep the same identity between renders (`enabled` is read from a ref), so the speaking effect does not re-run when settings change.
+- `useSpeech` also cancels speech when `enabled` turns false and when the screen unmounts. 05d does not say either. The unmount cancel stops speech if the child taps Home mid-sentence.
+- `PlayScreen` computes `say(...)` before the early return for a missing `play`, so the speaking effect obeys the rules of hooks. The effect runs when the line text or the item/phase/wrong-try id changes. A null text (the dots, the thinking phase, the round end) calls `cancel()`. That is how "Moving to the next item stops any speech" is done, and how a late model line is spoken when it arrives (its text goes from null to a string).
+- The same fixed text on two phases is spoken again, because the effect also depends on `roundId:index:phase:wrongTries`. A wrong try 1 then 2 therefore speaks "Not yet..." and then "Let's do it together!".
+- The 🔊 button replaces the empty `w-16` spacer in the top bar (`aria-label="Read aloud"`, 64x64). It is not drawn when `supported` is false, and the spacer stays so the progress dots remain centred. It repeats the current bubble text and does nothing while the dots show. It still speaks nothing when `readAloud` is false.
+- `RoundEnd` has its own title and Pip, so nothing is spoken at the round end.
+- Checked: `npm test` 94 passing, `npx tsc --noEmit`, `npm run build` and ESLint on `useSpeech.ts` and `PlayScreen.tsx` exit 0.
+- Not done: every browser check (speech after the first tap, 🔊, a late model line, speech stopping on Next, `readAloud: false` in `oopspip:state`). No browser or audio was available to the agent. Note that `getVoices()` can be empty on first call in Chrome, so the first line may use the default voice. H13 should hear it on the call browser.
+- H9 is not committed.

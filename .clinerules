@@ -1,0 +1,5 @@
+- Before any task, read docs/00-verdict-and-decisions.md and the build plan in docs/.
+- Implement exactly ONE task per request. Only touch the files that task lists.
+- Never change decisions marked "must not change". The LLM never decides math correctness.
+- Do not add dependencies without asking.
+- After the change, run the task's tests, then summarize what changed and what to verify.

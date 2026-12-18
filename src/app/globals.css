@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  --page: #fffbeb;
+  --ink: #1e293b;
+  --ink-secondary: #475569;
+  --bubble: #ffffff;
+  --yes: #1d4ed8;
+  --oops: #c2410c;
+  --next: #6d28d9;
+  --highlight: #fde68a;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+

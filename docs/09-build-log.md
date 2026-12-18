@@ -78,4 +78,15 @@
 - Not done: the browser checks (two cards on Home, `/play/L3` opens, no scroll at 360x640, a full Take away round). No browser was available to the agent.
 - Follow-up for H11: `gen:lines` now covers L3, because `PLAYABLE_LESSONS` includes it (54 problems, 162 lines, as planned).
 - H10 is not committed.
+## H11
+- `scripts/generate-lines.ts` and `scripts/eval-lines.ts` follow 05c section 5c.8. They import `src/lib/` with relative paths and nothing from `src/lib/server/`. Each script builds the list of expected contexts itself (the same loop in both). No shared helper was added, because H11 lists only these three files.
+- The generator does more than 5c.8 asks. It counts every rejected try by rule (`length`, `words`, `characters`, `banned`, `numbers`, plus `bad_shape` and `error`) and prints each rejected text. `parseLineReply` reports only `rejected`, so the script runs `validateLine` again on the extracted text to name the rule. It also prints the worst-case number of calls before it starts. The pack is written with 2-space indents and a trailing newline.
+- `eval:lines` also prints the fail counts by rule, the model and `generatedAt`, and a warning when `promptVersion` differs from `PROMPT_VERSION`. A mismatched version does not change the exit code, because 5c.8 does not list it as a failure.
+- **Run 1 (2026-12-18, google/gemini-2.5-flash-lite):** 162 wanted, 150 written, 12 failed 3 times. That took 221 calls: 150 passed and 71 were rejected. All 71 rejections broke the `words` rule. 0 broke `length`, `characters`, `banned` or `numbers`, and none were `bad_shape` or `error`. All 12 failures are `aha` lines (1 in L2, 11 in L3). The model writes 3 sentences for Take away ("I take away 3. Then I take away 5. I have 5 left." is 13 words). The first-try rate on the full pack is far below the 46 of 48 measured in 05c, as 05c's limit 1 warned.
+- `eval:lines` after run 1: `162 expected · 150 pass · 0 fail · 12 missing · 0 unknown`, exit 0.
+- Follow-up: rerunning `gen:lines` will probably leave most of the 12 L3 `aha` gaps, because the prompt is the same. The prompt must not be reworded without raising `PROMPT_VERSION` and regenerating the pack. That is a decision for the candidate, not for this task. Those gaps use `AHA_FALLBACK.L3`.
+- The review file `lines-review.tsv` (repo root, untracked) is not one of H11's files. It was built by a one-off script outside the repo, which was deleted afterwards. Delete the file or leave it uncommitted.
+- Not done: the candidate's read-through (step 3), the refill reruns (step 4), the final eval and the commit (step 5), and the browser checks (`pack` in the debug panel, `&pack=off`).
+- Checked: `npm test` 94 passing; `npx tsc --noEmit`, `npm run build` and `npx eslint scripts` exit 0.
+
 

@@ -112,14 +112,14 @@ function VisualBox({
   onHelp: (() => void) | null;
 }) {
   return (
-    <div className="relative mx-auto h-[160px] w-[344px] max-w-full">
+    <div className="relative mx-auto h-[10rem] w-[21.5rem] max-w-full">
       <StrategyVisual problem={problem} level={level} />
       {onHelp && (
         <button
           type="button"
           aria-label="Show me"
           onClick={onHelp}
-          className="absolute bottom-0 right-0 flex h-16 w-16 items-center justify-center rounded-2xl border-4 border-[var(--ink)] bg-[var(--highlight)] text-[32px]"
+          className="chunky chunky-sun absolute bottom-1 right-0 flex h-16 w-16 items-center justify-center text-[2rem]"
         >
           <span aria-hidden="true">💡</span>
         </button>
@@ -129,7 +129,11 @@ function VisualBox({
 }
 
 const BIG_BUTTON =
-  "flex h-24 w-full items-center justify-center gap-2 rounded-2xl text-[28px] font-bold text-white";
+  "chunky flex h-24 w-full items-center justify-center gap-2 text-[1.75rem] font-extrabold text-ink";
+
+// Phones fill the screen from the top. From 768 px the play area is centred
+// vertically (PlayScreen only; Home and Grown-ups still start at the top).
+const MAIN = "flex flex-1 flex-col gap-2 p-2 md:justify-center";
 
 export default function PlayScreen({ lessonId, flags }: Props) {
   const { ready, events, settings, append } = useEventLog();
@@ -306,12 +310,12 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   const { text, mood, source } = said;
 
   return (
-    <main className="flex flex-1 flex-col gap-2 p-2">
+    <main className={MAIN}>
       <header className="flex h-16 items-center justify-between">
         <Link
           href="/"
           aria-label="Home"
-          className="flex h-16 w-16 items-center justify-center rounded-2xl text-[32px]"
+          className="flex h-16 w-16 items-center justify-center rounded-3xl text-[2rem]"
         >
           <span aria-hidden="true">🏠</span>
         </Link>
@@ -326,7 +330,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
             onClick={() => {
               if (text !== null) speak(text);
             }}
-            className="flex h-16 w-16 items-center justify-center rounded-2xl text-[32px]"
+            className="flex h-16 w-16 items-center justify-center rounded-3xl text-[2rem]"
           >
             <span aria-hidden="true">🔊</span>
           </button>
@@ -377,7 +381,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
           />
           {(play.phase === "thinking" || play.phase === "verdict") && (
             <>
-              <p className="m-0 text-center text-[22px] font-bold leading-tight">Is Pip right?</p>
+              <p className="m-0 text-center text-[1.375rem] font-extrabold leading-tight">Is Pip right?</p>
               <VerdictButtons disabled={play.phase !== "verdict"} onVerdict={onVerdict} />
             </>
           )}
@@ -389,7 +393,7 @@ export default function PlayScreen({ lessonId, flags }: Props) {
             />
           )}
           {play.phase === "feedback" && (
-            <button type="button" onClick={onNext} className={`${BIG_BUTTON} bg-[var(--next)]`}>
+            <button type="button" onClick={onNext} className={`${BIG_BUTTON} chunky-primary`}>
               Next ➜
             </button>
           )}

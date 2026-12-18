@@ -1,21 +1,72 @@
 @import "tailwindcss";
 
-:root {
-  --page: #fffbeb;
-  --ink: #1e293b;
-  --ink-secondary: #475569;
-  --bubble: #ffffff;
-  --yes: #1d4ed8;
-  --oops: #c2410c;
-  --next: #6d28d9;
-  --highlight: #fde68a;
+/* Nunito, variable weight 200–1000, self-hosted from public/fonts (OFL 1.1,
+   see public/fonts/OFL.txt). No request leaves the app's own origin. */
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito-wght.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Design tokens. Each becomes a utility (bg-ink, text-ink, fill-sun, ...)
+   and a CSS variable (--color-ink, ...). Labels on every colored face are
+   ink: 6.32:1 on oops, 5.75:1 on success, 5.38:1 on primary, 11.75:1 on sun. */
+@theme {
+  --font-sans: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+
+  --color-cream: #fffbeb;          /* page */
+  --color-surface: #ffffff;        /* bubble, cards, keys, Pip's face plate */
+  --color-ink: #1e293b;            /* text, outlines, filled dots */
+  --color-ink-soft: #475569;       /* secondary text */
+
+  --color-primary: #a78bfa;        /* Pip, Next, Play again, ✓ */
+  --color-primary-edge: #6d28d9;
+  --color-success: #60a5fa;        /* Yes! */
+  --color-success-edge: #1d4ed8;
+  --color-oops: #ff8a65;           /* Oops!, Erase: warm coral */
+  --color-oops-edge: #c2410c;
+  --color-sun: #fde68a;            /* highlights, answer box, 💡 */
+  --color-sun-edge: #b45309;
 }
 
 body {
-  background: var(--page);
-  color: var(--ink);
-  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
 }
+
+/* Tablet and desktop: everything sized in rem scales with the root font size.
+   Phones (< 768 px) keep 16 px, so 360x640 stays the baseline. 100dvh / 40 is
+   the scale at which the 640 px tall phone layout fills the viewport height,
+   so no Play phase can scroll; the cap (600 / 360) is the scale at which the
+   360 px phone layout fills the 600 px column. 768x1024 gets x1.6, 1366x768 x1.2. */
+@media (min-width: 768px) {
+  html {
+    font-size: clamp(16px, calc(100dvh / 40), calc(16px * 600 / 360));
+  }
+}
+
+/* Chunky buttons: a solid face, a 2 px ink outline, and a darker 4 px edge
+   drawn as a shadow (so it takes no layout space). Pressing moves the face
+   down onto the edge. Pick the colors with one chunky-* utility below. */
+@utility chunky {
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-3xl);
+  background-color: var(--face, var(--color-surface));
+  box-shadow: 0 0.25rem 0 0 var(--edge, var(--color-ink));
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  &:active:not(:disabled) {
+    transform: translateY(0.25rem);
+    box-shadow: 0 0 0 0 var(--edge, var(--color-ink));
+  }
+}
+@utility chunky-surface { --face: var(--color-surface); --edge: var(--color-ink); }
+@utility chunky-primary { --face: var(--color-primary); --edge: var(--color-primary-edge); }
+@utility chunky-success { --face: var(--color-success); --edge: var(--color-success-edge); }
+@utility chunky-oops { --face: var(--color-oops); --edge: var(--color-oops-edge); }
+@utility chunky-sun { --face: var(--color-sun); --edge: var(--color-sun-edge); }
+@utility chunky-ink { --face: var(--color-ink); --edge: var(--color-ink-soft); }
 
 /* The answer box moves 6 px left and right once, in 300 ms. */
 @keyframes shake {
@@ -36,11 +87,55 @@ body {
   50% { transform: translateY(-6px); }
 }
 
+/* A ten-frame dot or ring pops in (each one waits --delay). */
+@keyframes pop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* A highlighted ring fills in with yellow. */
+@keyframes fill-in {
+  from { fill-opacity: 0; }
+  to { fill-opacity: 1; }
+}
+
+/* Pip blinks: the eyes close for a moment every 4 s. */
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+/* A progress dot fills when its item ends. */
+@keyframes dot-fill {
+  0% { transform: scale(0.6); }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
 .shake { animation: shake 300ms ease-in-out 1; }
 .bob { animation: bob 2s ease-in-out infinite; }
 .hop { animation: hop 300ms ease-out 1; }
 
+/* SVG parts scale around their own centre. */
+.pop, .pop-fill, .pip-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pop { animation: pop 220ms ease-out var(--delay, 0ms) both; }
+/* A highlighted ring: it pops in and its yellow fills in. */
+.pop-fill {
+  animation:
+    pop 220ms ease-out var(--delay, 0ms) both,
+    fill-in 400ms ease-out var(--delay, 0ms) both;
+}
+.pip-blink { animation: blink 4s ease-in-out infinite; }
+.pip-tilt { transition: transform 200ms ease-out; }
+.dot-fill { animation: dot-fill 300ms ease-out 1; }
+
 @media (prefers-reduced-motion: reduce) {
-  .shake, .bob, .hop { animation: none; }
+  .shake, .bob, .hop, .pop, .pop-fill, .pip-blink, .dot-fill { animation: none; }
+  .pip-tilt { transition: none; }
+  .chunky { transition: none; }
 }
 

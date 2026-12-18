@@ -15,7 +15,7 @@ export default function DebugPanel({ seed, plan, index, weights, lineSource }: P
   return (
     <aside
       aria-label="Debug panel"
-      className="fixed inset-x-0 bottom-0 mx-auto max-h-[60vh] w-full max-w-[480px] overflow-auto border-t-2 border-[var(--ink)] bg-white p-2 font-mono text-[14px] leading-tight"
+      className="fixed inset-x-0 bottom-0 mx-auto max-h-[60vh] w-full max-w-[480px] overflow-auto border-t-2 border-ink bg-surface p-2 font-mono text-[14px] leading-tight"
     >
       <div>seed {seed}</div>
       <div>

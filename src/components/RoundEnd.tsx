@@ -31,7 +31,7 @@ const TIPS: Record<LessonMistakeId, string> = {
 };
 
 const BUTTON =
-  "flex w-full items-center justify-center gap-2 rounded-2xl text-[28px] font-bold";
+  "chunky flex w-full items-center justify-center gap-2 text-[1.75rem] font-extrabold text-ink";
 
 // Confetti for 1.5 s when this round is mastered, unless the child has asked
 // for less motion. The cleanup stops it if the screen goes away first.
@@ -60,22 +60,22 @@ export default function RoundEnd({ lesson, summary, onPlayAgain }: Props) {
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <Pip mood={summary.mastered ? "glowing" : "happy"} size={96} />
-      <h1 className="m-0 text-[28px] font-bold leading-tight">
+      <h1 className="m-0 text-[1.75rem] font-extrabold leading-tight">
         {summary.mastered ? `${MASTERED_LINE} ⭐` : NOT_MASTERED_LINE}
       </h1>
-      <p className="m-0 text-[22px] leading-tight">You helped {summary.credit} times</p>
+      <p className="m-0 text-[1.375rem] leading-tight">You helped {summary.credit} times</p>
       <ul className="m-0 flex w-full list-none flex-col gap-2 p-0 text-left">
         {lesson.mistakeIds.map((id) => {
           const done = (summary.catches[id] ?? 0) >= MASTERY_CATCHES;
           return (
-            <li key={id} className="flex items-start gap-3 text-[20px] leading-tight">
-              <span aria-hidden="true" className="w-6 text-center font-bold">
+            <li key={id} className="flex items-start gap-3 text-[1.25rem] leading-tight">
+              <span aria-hidden="true" className="w-6 text-center font-extrabold">
                 {done ? "✓" : "◔"}
               </span>
               <span className="flex flex-col">
                 <span>{TIPS[id]}</span>
                 {!done && (
-                  <span className="text-[var(--ink-secondary)]">Still practising</span>
+                  <span className="text-ink-soft">Still practising</span>
                 )}
               </span>
             </li>
@@ -85,13 +85,13 @@ export default function RoundEnd({ lesson, summary, onPlayAgain }: Props) {
       <button
         type="button"
         onClick={onPlayAgain}
-        className={`${BUTTON} h-24 bg-[var(--next)] text-white`}
+        className={`${BUTTON} chunky-primary h-24`}
       >
         Play again ➜
       </button>
       <Link
         href="/"
-        className={`${BUTTON} h-16 border-4 border-[var(--ink)] bg-white`}
+        className={`${BUTTON} chunky-surface h-16`}
       >
         <span aria-hidden="true">🏠</span> Pick a trick
       </Link>

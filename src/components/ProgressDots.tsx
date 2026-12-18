@@ -3,8 +3,8 @@ interface Props {
   current: number;   // 0-based
 }
 
-// Dots before `current` are filled. The dot at `current` has a ring.
-// Dots never show right or wrong.
+// Dots before `current` are filled, and a dot pops as it fills. The dot at
+// `current` has a thick ring. Dots never show right or wrong.
 export default function ProgressDots({ total, current }: Props) {
   return (
     <ol
@@ -14,10 +14,10 @@ export default function ProgressDots({ total, current }: Props) {
       {Array.from({ length: total }, (_, i) => {
         const style =
           i < current
-            ? "border-2 border-[var(--ink)] bg-[var(--ink)]"
+            ? "dot-fill border-2 border-ink bg-ink"
             : i === current
-              ? "border-4 border-[var(--ink)] bg-white"
-              : "border-2 border-[var(--ink-secondary)] bg-transparent";
+              ? "border-4 border-ink bg-sun"
+              : "border-2 border-ink-soft bg-transparent";
         return <li key={i} aria-hidden="true" className={`h-3.5 w-3.5 rounded-full ${style}`} />;
       })}
     </ol>

@@ -18,18 +18,18 @@ export default function LessonCard({ lesson, mastery, startHere }: Props) {
   return (
     <Link
       href={`/play/${lesson.id}`}
-      className="flex min-h-[88px] items-center gap-3 rounded-2xl border-4 border-[var(--ink)] bg-white px-4 py-2"
+      className="chunky chunky-surface flex min-h-[5.5rem] items-center gap-3 px-4 py-2"
     >
-      <span className="text-[40px] leading-none" aria-hidden="true">
+      <span className="text-[2.5rem] leading-none" aria-hidden="true">
         {lesson.icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[24px] font-bold leading-tight">{lesson.name}</span>
-        <span className="text-[20px] leading-tight text-[var(--ink-secondary)]">
+        <span className="text-[1.5rem] font-extrabold leading-tight">{lesson.name}</span>
+        <span className="text-[1.25rem] leading-tight text-ink-soft">
           {lesson.grade}
         </span>
         {credit !== null && (
-          <span className="flex flex-wrap items-center gap-x-2 text-[20px] leading-tight">
+          <span className="flex flex-wrap items-center gap-x-2 text-[1.25rem] leading-tight">
             <span
               role="img"
               aria-label={`Best round: ${credit} of ${ROUND_SIZE}`}
@@ -38,8 +38,8 @@ export default function LessonCard({ lesson, mastery, startHere }: Props) {
               {Array.from({ length: ROUND_SIZE }, (_, i) => (
                 <span
                   key={i}
-                  className={`h-4 w-2 rounded-sm border-2 border-[var(--ink)] ${
-                    i < credit ? "bg-[var(--ink)]" : "bg-white"
+                  className={`h-4 w-2 rounded-sm border-2 border-ink ${
+                    i < credit ? "bg-ink" : "bg-surface"
                   }`}
                 />
               ))}
@@ -50,13 +50,13 @@ export default function LessonCard({ lesson, mastery, startHere }: Props) {
           </span>
         )}
         {mastery.mastered && (
-          <span className="text-[20px] font-bold leading-tight">
+          <span className="text-[1.25rem] font-extrabold leading-tight">
             <span aria-hidden="true">⭐</span> Pip knows this!
           </span>
         )}
       </span>
       {startHere && (
-        <span className="rounded-full bg-[var(--highlight)] px-3 py-1 text-[20px] font-bold leading-tight">
+        <span className="rounded-full border-2 border-ink bg-sun px-3 py-1 text-[1.25rem] font-extrabold leading-tight">
           Start here
         </span>
       )}

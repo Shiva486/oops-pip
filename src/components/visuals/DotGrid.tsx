@@ -1,16 +1,20 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { strategySteps } from "@/lib/math/strategy";
 import type { StrategySteps } from "@/lib/math/strategy";
 import type { LessonId, Problem, VisualLevel } from "@/lib/math/types";
 
-// Every visual fits a box 344 px wide and 160 px high (03, section 3.7).
+// Every visual fits a box 344 px wide and 160 px high (03, section 3.7) at the
+// phone scale. The box is sized in rem, so it grows with the root font size.
 const BOX_W = 344;
 const BOX_H = 160;
-const BOX_CLASS = "h-[160px] w-[344px] max-w-full";
+const BOX_CLASS = "h-[10rem] w-[21.5rem] max-w-full";
 
-const INK = "#1E293B";
-const HIGHLIGHT = "#FDE68A";
+// Pop-in: each new dot or ring waits a little longer than the one before.
+// Parts that are already drawn keep their keys, so they do not pop again.
+const STEP_MS = 35;
+const popDelay = (order: number): CSSProperties =>
+  ({ "--delay": `${order * STEP_MS}ms` }) as CSSProperties;
 
 // Ten-frame: 2 rows x 5 columns of 28 px cells. Two frames with a 24 px gap
 // are 304 px wide. They sit to the left, so the 💡 button has the corner.
@@ -39,37 +43,50 @@ function cellCentre(x: number, y: number, i: number) {
   };
 }
 
-// A filled dot: the first number.
-function Dot({ cx, cy }: { cx: number; cy: number }) {
-  return <circle cx={cx} cy={cy} r={11} fill={INK} />;
+interface PartProps {
+  cx: number;
+  cy: number;
+  order?: number;   // position in the pop-in sequence
 }
 
-// A ring with a 4 px stroke: the second number. Highlighted rings are yellow.
-function Ring({ cx, cy, highlight = false }: { cx: number; cy: number; highlight?: boolean }) {
+// A filled dot: the first number.
+function Dot({ cx, cy, order = 0 }: PartProps) {
+  return <circle cx={cx} cy={cy} r={11} className="pop fill-ink" style={popDelay(order)} />;
+}
+
+// A ring with a 4 px stroke: the second number. Highlighted rings are yellow,
+// and their yellow fills in after they pop in.
+function Ring({ cx, cy, order = 0, highlight = false }: PartProps & { highlight?: boolean }) {
   return (
     <circle
       cx={cx}
       cy={cy}
       r={10}
-      fill={highlight ? HIGHLIGHT : "none"}
-      stroke={INK}
+      className={highlight ? "pop-fill fill-sun stroke-ink" : "pop fill-none stroke-ink"}
       strokeWidth={4}
+      style={popDelay(order)}
     />
   );
 }
 
 // A crossed-out dot: a ring with a diagonal line through it, never a faded
 // dot, so the state does not rely on color (03, section 3.7).
-function CrossedDot({ cx, cy, highlight = false }: { cx: number; cy: number; highlight?: boolean }) {
+function CrossedDot({ cx, cy, order = 0, highlight = false }: PartProps & { highlight?: boolean }) {
   return (
-    <g>
-      <Ring cx={cx} cy={cy} highlight={highlight} />
+    <g className="pop" style={popDelay(order)}>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={10}
+        className={highlight ? "fill-sun stroke-ink" : "fill-none stroke-ink"}
+        strokeWidth={4}
+      />
       <line
         x1={cx - 11}
         y1={cy + 11}
         x2={cx + 11}
         y2={cy - 11}
-        stroke={INK}
+        className="stroke-ink"
         strokeWidth={4}
         strokeLinecap="round"
       />
@@ -80,8 +97,8 @@ function CrossedDot({ cx, cy, highlight = false }: { cx: number; cy: number; hig
 // An empty ten-frame: 2 rows x 5 columns.
 function Frame({ x, y }: { x: number; y: number }) {
   return (
-    <g stroke={INK} strokeWidth={2} fill="white">
-      <rect x={x} y={y} width={FRAME_W} height={FRAME_H} rx={4} />
+    <g className="fill-surface stroke-ink" strokeWidth={2}>
+      <rect x={x} y={y} width={FRAME_W} height={FRAME_H} rx={6} />
       <line x1={x} y1={y + CELL} x2={x + FRAME_W} y2={y + CELL} />
       {[1, 2, 3, 4].map((c) => (
         <line key={c} x1={x + c * CELL} y1={y} x2={x + c * CELL} y2={y + FRAME_H} />
@@ -93,14 +110,7 @@ function Frame({ x, y }: { x: number; y: number }) {
 // A label under a frame, centred on x.
 function Label({ x, text }: { x: number; text: string }) {
   return (
-    <text
-      x={x}
-      y={LABEL_Y}
-      textAnchor="middle"
-      fontSize={24}
-      fontWeight={700}
-      fill={INK}
-    >
+    <text x={x} y={LABEL_Y} textAnchor="middle" fontSize={24} fontWeight={800} className="pop fill-ink">
       {text}
     </text>
   );
@@ -128,14 +138,14 @@ const DRAWINGS: Partial<Record<LessonId, Drawing>> = {
           <Frame x={FRAME_ONE_X} y={FRAME_Y} />
           <Frame x={FRAME_TWO_X} y={FRAME_Y} />
           {indices(0, s.first).map((i) => (
-            <Dot key={`d${i}`} {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+            <Dot key={`d${i}`} order={i} {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
           ))}
           {level >= 1 &&
             indices(s.first, s.stepOne).map((i) => (
-              <Ring key={`h${i}`} highlight {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+              <Ring key={`h${i}`} order={i - s.first} highlight {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
             ))}
           {indices(0, inSecond).map((i) => (
-            <Ring key={`r${i}`} {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
+            <Ring key={`r${i}`} order={s.first + i} {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
           ))}
           {level === 2 && (
             <>
@@ -170,17 +180,17 @@ const DRAWINGS: Partial<Record<LessonId, Drawing>> = {
           <Frame x={FRAME_ONE_X} y={FRAME_Y} />
           <Frame x={FRAME_TWO_X} y={FRAME_Y} />
           {indices(0, keptInFirst).map((i) => (
-            <Dot key={`d${i}`} {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+            <Dot key={`d${i}`} order={i} {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
           ))}
           {level === 2 &&
             indices(keptInFirst, s.stepTwo).map((i) => (
-              <CrossedDot key={`x${i}`} highlight {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
+              <CrossedDot key={`x${i}`} order={i - keptInFirst} highlight {...cellCentre(FRAME_ONE_X, FRAME_Y, i)} />
             ))}
           {indices(0, s.stepOne).map((i) =>
             level === 0 ? (
-              <Dot key={`e${i}`} {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
+              <Dot key={`e${i}`} order={ten + i} {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
             ) : (
-              <CrossedDot key={`e${i}`} highlight {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
+              <CrossedDot key={`e${i}`} order={i} highlight {...cellCentre(FRAME_TWO_X, FRAME_Y, i)} />
             ),
           )}
           {level === 2 && (
@@ -219,6 +229,8 @@ export default function DotGrid({ problem, level }: Props) {
   const steps = strategySteps(problem);
   return (
     <svg
+      // A new problem remounts the drawing, so its dots pop in again.
+      key={`${problem.lessonId}:${problem.a}:${problem.b}`}
       role="img"
       aria-label={drawing.describe(steps, level)}
       viewBox={`0 0 ${BOX_W} ${BOX_H}`}

@@ -37,15 +37,15 @@ export default function Home() {
           {cards.map(({ id, mastery, startHere }) => (
             <LessonCard key={id} lesson={LESSONS[id]} mastery={mastery} startHere={startHere} />
           ))}
-          <div className="flex min-h-[88px] items-center gap-3 rounded-2xl border-4 border-[var(--ink)] bg-white px-4 py-2 opacity-60">
-            <span className="text-[40px] leading-none" aria-hidden="true">
+          <div className="flex min-h-[5.5rem] items-center gap-3 rounded-3xl border-2 border-dashed border-ink bg-surface px-4 py-2 opacity-60">
+            <span className="text-[2.5rem] leading-none" aria-hidden="true">
               🔒
             </span>
-            <span className="text-[24px] font-bold leading-tight">More tricks soon</span>
+            <span className="text-[1.5rem] font-extrabold leading-tight">More tricks soon</span>
           </div>
           <Link
             href="/grownups"
-            className="flex min-h-16 items-center justify-center self-center px-4 text-[20px] underline"
+            className="flex min-h-16 items-center justify-center self-center px-4 text-[1.25rem] underline"
           >
             For grown-ups
           </Link>

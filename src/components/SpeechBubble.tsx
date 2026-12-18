@@ -9,7 +9,7 @@ export default function SpeechBubble({ text }: Props) {
   return (
     <div
       aria-live="polite"
-      className="flex min-h-16 min-w-0 flex-1 items-center rounded-2xl border-2 border-[var(--ink)] bg-[var(--bubble)] px-3 text-[22px] leading-[1.1]"
+      className="flex min-h-16 min-w-0 flex-1 items-center rounded-3xl border-2 border-ink bg-surface px-3 text-[1.375rem] font-semibold leading-[1.1]"
     >
       {text === null ? (
         <span role="status" aria-label="Pip is thinking" className="flex gap-2">
@@ -17,7 +17,7 @@ export default function SpeechBubble({ text }: Props) {
             <span
               key={delay}
               aria-hidden="true"
-              className="h-3 w-3 rounded-full bg-[var(--ink)] motion-safe:animate-pulse"
+              className="h-3 w-3 rounded-full bg-ink motion-safe:animate-pulse"
               style={{ animationDelay: `${delay}ms` }}
             />
           ))}

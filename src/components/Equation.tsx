@@ -16,9 +16,9 @@ interface Props {
 }
 
 const BOX: Record<Variant, string> = {
-  pip: "bg-white",
-  input: "bg-[var(--highlight)]",
-  correct: "bg-white",
+  pip: "bg-surface",
+  input: "bg-sun",
+  correct: "bg-surface",
 };
 
 // Shows "a op b = right". The answer sits in a box.
@@ -31,7 +31,7 @@ export default function Equation({ problem, right, variant, shake = 0 }: Props) 
     <div
       role="group"
       aria-label={`${problem.a} ${SPOKEN[op]} ${problem.b} equals ${spoken}`}
-      className="flex h-16 items-center justify-center gap-3 whitespace-nowrap text-[40px] font-bold leading-none"
+      className="flex h-16 items-center justify-center gap-3 whitespace-nowrap text-[2.5rem] font-extrabold leading-none"
     >
       <span aria-hidden="true">
         {problem.a} {SYMBOL[op]} {problem.b} =
@@ -39,7 +39,7 @@ export default function Equation({ problem, right, variant, shake = 0 }: Props) 
       <span
         key={shake}
         aria-hidden="true"
-        className={`flex h-14 min-w-[84px] items-center justify-center rounded-xl border-4 border-[var(--ink)] px-2 ${BOX[variant]} ${shake > 0 ? "shake" : ""}`}
+        className={`flex h-14 min-w-[5.25rem] items-center justify-center rounded-2xl border-4 border-ink px-2 ${BOX[variant]} ${shake > 0 ? "shake" : ""}`}
       >
         {shown}
       </span>

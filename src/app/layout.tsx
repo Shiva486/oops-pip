@@ -15,7 +15,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col">
+        {/* 480 px on phones. From 768 px the column is 600 px, and everything
+            sized in rem scales with the root font size (globals.css). */}
+        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col md:max-w-[600px]">
           {children}
         </div>
       </body>

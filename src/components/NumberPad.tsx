@@ -37,9 +37,9 @@ function isControl(target: EventTarget | null): boolean {
 }
 
 const KEY_BASE =
-  "flex h-16 min-w-[76px] items-center justify-center rounded-2xl border-4 text-[28px] font-bold disabled:opacity-40";
-const KEY_CLASS = `${KEY_BASE} border-[var(--ink)] bg-white`;
-const SUBMIT_CLASS = `${KEY_BASE} border-[var(--next)] bg-[var(--next)] text-white`;
+  "chunky flex h-16 min-w-[4.75rem] items-center justify-center text-[1.75rem] font-extrabold text-ink disabled:opacity-40";
+const KEY_CLASS = `${KEY_BASE} chunky-surface`;
+const SUBMIT_CLASS = `${KEY_BASE} chunky-primary`;
 
 export default function NumberPad({ value, onChange, onSubmit }: Props) {
   // Digit keys, Backspace and Enter work on the window while the pad is mounted.

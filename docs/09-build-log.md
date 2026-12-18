@@ -88,5 +88,16 @@
 - The review file `lines-review.tsv` (repo root, untracked) is not one of H11's files. It was built by a one-off script outside the repo, which was deleted afterwards. Delete the file or leave it uncommitted.
 - Not done: the candidate's read-through (step 3), the refill reruns (step 4), the final eval and the commit (step 5), and the browser checks (`pack` in the debug panel, `&pack=off`).
 - Checked: `npm test` 94 passing; `npx tsc --noEmit`, `npm run build` and `npx eslint scripts` exit 0.
+## H12
+- `stats.ts` follows 05b. It also exports `MAY_SHARE_MISSES = 2`, the flag threshold from 03 section 3.6. `mayShare` counts misses in `missWindow` (the last 6 judged items with that mistake). `shown`, `fixed` and `missed` count every judged item in every round, finished or not. `mastery` comes from `computeMastery`, so it counts finished rounds only. Labels come from `MISTAKES[id].label`.
+- A lesson gets a block only when it has at least one verdict, as 05b says. 02 says "at least one event", but 05b is the more specific spec. A round that was started with no tap yet shows no block.
+- `stats.test.ts` has 5 cases, one `it` per row in 05d.6, and builds every log by hand as `mastery.test.ts` does. Row 5 uses L3 13−4 and L2 8+6.
+- Grown-ups page (`/grownups`, client component): it shows nothing below the header until `ready`. The read-aloud switch is two buttons, On and Off, with `aria-pressed`. The selected one is ink-filled and shows a ✓ beside its word, so the state is not shown by color alone (D12). It calls `setReadAloud`, and `useEventLog` saves it. Each block shows "Rounds N", then "· Best N of 10" once a round is finished, then "· ⭐ Mastered". After that come the mistake rows (label, then "shown · fixed · missed") and a "⚠ May share this mistake" chip on a highlight background. Last is `Said "Oops" when Pip was right: {falseAlarms} of {rightShown}`. Text is 16–24 px. Every button is at least 64 px high.
+- Reset: "Reset progress" opens an inline box (not a modal) that says "Erase all progress on this device?" with **Erase** (orange) and **Keep**. Erase calls `clear()`, which keeps the settings. Keep only closes the box.
+- Home: the "For grown-ups" link sits under the locked card. Like the cards, it appears only once `ready` is true. It is a 64 px high underlined link at 20 px.
+- Checked: `npm test` 99 passing; `npx tsc --noEmit`, `npm run build` (`/grownups` is static) and ESLint on the four H12 files exit 0.
+- Not done: the browser checks (a round with two misses on one mistake shows the flag; "No practice yet" when the log is empty; switch off means no speech and survives a reload; Keep/Erase; no sideways scroll at 360 px). No browser was available to the agent.
+- Follow-up for X1: `computeStats` gives what the brief needs (`toBriefRequest(stats)`), and the "Write tutor brief" button goes on this page.
+- H12 is not committed.
 
 

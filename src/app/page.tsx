@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 
 import LessonCard from "@/components/LessonCard";
@@ -42,6 +43,12 @@ export default function Home() {
             </span>
             <span className="text-[24px] font-bold leading-tight">More tricks soon</span>
           </div>
+          <Link
+            href="/grownups"
+            className="flex min-h-16 items-center justify-center self-center px-4 text-[20px] underline"
+          >
+            For grown-ups
+          </Link>
         </>
       )}
     </main>

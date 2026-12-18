@@ -11,7 +11,9 @@ import type { PipMood } from "@/components/Pip";
 import ProgressDots from "@/components/ProgressDots";
 import RoundEnd from "@/components/RoundEnd";
 import SpeechBubble from "@/components/SpeechBubble";
+import TrickWarmup from "@/components/TrickWarmup";
 import VerdictButtons from "@/components/VerdictButtons";
+import Welcome from "@/components/Welcome";
 import StrategyVisual from "@/components/visuals/StrategyVisual";
 import { useEventLog } from "@/hooks/useEventLog";
 import { useLine } from "@/hooks/useLine";
@@ -21,6 +23,7 @@ import { summarizeRound } from "@/lib/engine/mastery";
 import { isTutorial, planRound, ROUND_SIZE } from "@/lib/engine/planRound";
 import { mistakeWeight } from "@/lib/engine/weights";
 import type { PlayFlags } from "@/lib/flags";
+import { needsTrick } from "@/lib/intro/seen";
 import { STUCK_LINE } from "@/lib/lines/fallbacks";
 import type { LineContext } from "@/lib/lines/keys";
 import type { LineSource } from "@/lib/lines/resolve";
@@ -32,7 +35,12 @@ import type { LessonId, PlannedItem, Problem, Verdict, VisualLevel } from "@/lib
 interface Props {
   lessonId: LessonId;
   flags: PlayFlags;
+  intro?: boolean;   // ?intro=1: show the welcome and the trick warm-up (P3)
 }
+
+// Before the round (P3): the welcome only when forced by ?intro=1 (Home shows
+// it on a first visit), then "Pip's trick" the first time a lesson is played.
+type IntroStageName = "welcome" | "trick" | "play";
 
 type Phase = "thinking" | "verdict" | "fix" | "feedback" | "roundEnd";
 
@@ -135,10 +143,20 @@ const BIG_BUTTON =
 // vertically (PlayScreen only; Home and Grown-ups still start at the top).
 const MAIN = "flex flex-1 flex-col gap-2 p-2 md:justify-center";
 
-export default function PlayScreen({ lessonId, flags }: Props) {
+export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
   const { ready, events, settings, append } = useEventLog();
   const { supported, speak, cancel } = useSpeech(settings.readAloud);
   const [play, setPlay] = useState<PlayState | null>(null);
+  const [welcomeDone, setWelcomeDone] = useState(false);
+  const [trickDone, setTrickDone] = useState(false);
+  // Worked out from the log, so nothing new is stored (D6). No event is
+  // appended before the round starts, so this cannot change mid-intro.
+  const introStage: IntroStageName =
+    intro && !welcomeDone
+      ? "welcome"
+      : !trickDone && (intro || needsTrick(lessonId, events))
+        ? "trick"
+        : "play";
   const started = useRef(false);        // guards the starting effect (dev runs effects twice)
   const roundsStarted = useRef(0);      // rounds started on this page visit
   const shownAt = useRef(0);            // when the current item appeared
@@ -167,10 +185,10 @@ export default function PlayScreen({ lessonId, flags }: Props) {
   }, [lessonId, flags.seed, events, append]);
 
   useEffect(() => {
-    if (!ready || started.current) return;
+    if (!ready || started.current || introStage !== "play") return;
     started.current = true;
     startRound();
-  }, [ready, startRound]);
+  }, [ready, introStage, startRound]);
 
   // thinking → verdict after 600 ms. The timer is cleared if the screen unmounts.
   useEffect(() => {
@@ -296,6 +314,27 @@ export default function PlayScreen({ lessonId, flags }: Props) {
     }
     speak(spokenText);
   }, [lineId, spokenText, speak, cancel]);
+
+  if (ready && introStage !== "play") {
+    return (
+      <main className={MAIN}>
+        <header className="flex h-16 items-center">
+          <Link
+            href="/"
+            aria-label="Home"
+            className="flex h-16 w-16 items-center justify-center rounded-3xl text-[2rem]"
+          >
+            <span aria-hidden="true">🏠</span>
+          </Link>
+        </header>
+        {introStage === "welcome" ? (
+          <Welcome speak={speak} onDone={() => setWelcomeDone(true)} />
+        ) : (
+          <TrickWarmup lessonId={lessonId} speak={speak} onDone={() => setTrickDone(true)} />
+        )}
+      </main>
+    );
+  }
 
   if (!play || !said) {
     // The log is not ready yet: Pip alone, no items.

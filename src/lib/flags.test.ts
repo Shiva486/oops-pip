@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFlags } from "./flags";
+import { introForced, parseFlags } from "./flags";
 
 describe("parseFlags", () => {
   it("gives seed null, debug false, llm true, pack true for {}", () => {
@@ -16,5 +16,14 @@ describe("parseFlags", () => {
     expect(parseFlags({ seed: "abc" }).seed).toBeNull();
     expect(parseFlags({ seed: "-1" }).seed).toBeNull();
     expect(parseFlags({ seed: ["1", "2"] }).seed).toBeNull();
+  });
+});
+
+describe("introForced", () => {
+  it("is true only for ?intro=1", () => {
+    expect(introForced({ intro: "1" })).toBe(true);
+    expect(introForced({})).toBe(false);
+    expect(introForced({ intro: "0" })).toBe(false);
+    expect(introForced({ intro: ["1", "1"] })).toBe(false);
   });
 });

@@ -4,15 +4,48 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 // rendering and true in a browser that has window.speechSynthesis. `speak` does
 // nothing when read aloud is off or speech is not supported. Otherwise it stops
 // anything still playing and speaks one utterance.
+//
+// Voice (P2, see 09-build-log): a natural-sounding voice is preferred. Online
+// voices send the text of Pip's line (nothing else) to the browser vendor's
+// speech service. If such a voice fails, for example offline, the line is
+// spoken once more with the best local voice.
+
+const RATE = 0.95;
+const PITCH = 1.1;
+
+// Exact voice names, best first.
+const PREFERRED_VOICES = [
+  "Microsoft Andrew Multilingual Online (Natural) - English (United States)",
+  "Google UK English Male",
+  "Google US English",
+] as const;
+
+// Errors raised when speech is stopped on purpose (cancel() on a new line or on
+// leaving the screen). These are not failures and are never retried.
+const STOPPED_ERRORS: ReadonlySet<string> = new Set(["interrupted", "canceled"]);
 
 const subscribe = () => () => {};
 const getSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
 const getServerSupported = () => false;
 
+// Some platforms write "en_US".
+const isEnUs = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-").toLowerCase() === "en-us";
+
 // The first English voice that runs on the device, else null (the browser's default).
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
+// This was the only rule before P2, and it is the offline fallback.
+function pickLocalVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   return voices.find((v) => v.lang.toLowerCase().startsWith("en") && v.localService) ?? null;
+}
+
+// 1. An exact name from PREFERRED_VOICES, in that order.
+// 2. Any en-US voice whose name contains "Natural".
+// 3. The local voice rule.
+function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  for (const name of PREFERRED_VOICES) {
+    const voice = voices.find((v) => v.name === name);
+    if (voice) return voice;
+  }
+  return voices.find((v) => isEnUs(v) && v.name.includes("Natural")) ?? pickLocalVoice(voices);
 }
 
 export function useSpeech(enabled: boolean): {
@@ -26,12 +59,30 @@ export function useSpeech(enabled: boolean): {
   // that depends on them does not run again by itself.
   const enabledRef = useRef(enabled);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // The chosen voice and the local fallback. null means the browser's default.
+  const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const localVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   useEffect(() => {
     enabledRef.current = enabled;
     // Turning read aloud off stops what is playing.
     if (!enabled && supported) window.speechSynthesis.cancel();
   }, [enabled, supported]);
+
+  // getVoices() can be empty at first (Chrome loads voices later), so pick
+  // again whenever the browser says the list changed.
+  useEffect(() => {
+    if (!supported) return;
+    const synth = window.speechSynthesis;
+    const pick = () => {
+      const voices = synth.getVoices();
+      voiceRef.current = pickVoice(voices);
+      localVoiceRef.current = pickLocalVoice(voices);
+    };
+    pick();
+    synth.addEventListener("voiceschanged", pick);
+    return () => synth.removeEventListener("voiceschanged", pick);
+  }, [supported]);
 
   const cancel = useCallback(() => {
     if (!getSupported()) return;
@@ -42,14 +93,31 @@ export function useSpeech(enabled: boolean): {
     if (!enabledRef.current || !getSupported()) return;
     const synth = window.speechSynthesis;
     synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
-    utterance.rate = 0.9;
-    const voice = pickVoice();
-    if (voice) utterance.voice = voice;
-    // Held in a ref so the browser does not garbage-collect it mid-sentence.
-    utteranceRef.current = utterance;
-    synth.speak(utterance);
+
+    // One utterance with the given voice. If it fails for a reason other than
+    // being stopped on purpose, and `retry` is true, the same text is spoken
+    // once more with the local voice. The retry never retries again.
+    const say = (voice: SpeechSynthesisVoice | null, retry: boolean) => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = RATE;
+      utterance.pitch = PITCH;
+      if (voice) utterance.voice = voice;
+      utterance.onerror = (event) => {
+        // Only the utterance still current may retry: a newer line wins.
+        if (!retry || utteranceRef.current !== utterance) return;
+        if (STOPPED_ERRORS.has(event.error) || !enabledRef.current) return;
+        say(localVoiceRef.current, false);
+      };
+      // Held in a ref so the browser does not garbage-collect it mid-sentence.
+      utteranceRef.current = utterance;
+      synth.speak(utterance);
+    };
+
+    const voice = voiceRef.current;
+    // A retry with the same voice would fail the same way, so only a voice
+    // that is not the local one gets a retry.
+    say(voice, voice !== localVoiceRef.current);
   }, []);
 
   // Leaving the screen stops any speech still playing.

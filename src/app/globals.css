@@ -106,6 +106,12 @@ body {
   95% { transform: scaleY(0.1); }
 }
 
+/* The welcome's highlight on Yes! and Oops!: a yellow ring that breathes. */
+@keyframes highlight-pulse {
+  0%, 100% { outline-offset: 4px; }
+  50% { outline-offset: 8px; }
+}
+
 /* A progress dot fills when its item ends. */
 @keyframes dot-fill {
   0% { transform: scale(0.6); }
@@ -132,9 +138,15 @@ body {
 .pip-blink { animation: blink 4s ease-in-out infinite; }
 .pip-tilt { transition: transform 200ms ease-out; }
 .dot-fill { animation: dot-fill 300ms ease-out 1; }
+/* The ring stays without motion; only the pulse stops under reduced motion. */
+.intro-highlight {
+  outline: 4px solid var(--color-sun-edge);
+  outline-offset: 4px;
+  animation: highlight-pulse 1.4s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .shake, .bob, .hop, .pop, .pop-fill, .pip-blink, .dot-fill { animation: none; }
+  .shake, .bob, .hop, .pop, .pop-fill, .pip-blink, .dot-fill, .intro-highlight { animation: none; }
   .pip-tilt { transition: none; }
   .chunky { transition: none; }
 }

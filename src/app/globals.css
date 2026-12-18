@@ -75,16 +75,83 @@ body {
   75% { transform: translateX(6px); }
 }
 
-/* Pip moves 3 px up and down in a 2 s loop. */
+/* ---- Pip motion (P4). Units are viewBox units of Pip's 100x100 drawing. ---- */
+
+/* Idle (verdict): a slow 2-unit bob, the only motion while the child decides. */
 @keyframes bob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+  50% { transform: translateY(-2px); }
 }
 
-/* Pip moves up 6 px once (the "happy" mood). */
+/* Happy: squash, stretch up, land, settle. Once. */
 @keyframes hop {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  0% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.08, 0.9); }
+  45% { transform: translateY(-9px) scale(0.94, 1.08); }
+  70% { transform: translateY(0) scale(1.06, 0.94); }
+  85% { transform: translateY(0) scale(0.98, 1.02); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* Mastery: a gentle side-to-side sway, three times. */
+@keyframes sway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+}
+
+/* Mastery: the raised arm waves. */
+@keyframes wave-arm {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+/* Oops: the hand flies up to the head. */
+@keyframes arm-to-head {
+  from { transform: rotate(40deg); }
+  to { transform: rotate(0deg); }
+}
+
+/* Listening: one small nod per digit typed. */
+@keyframes nod {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(4deg) translateY(1px); }
+}
+
+/* Idle: the antenna wiggles a little now and then. */
+@keyframes antenna-wiggle {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-9deg); }
+  96% { transform: rotate(7deg); }
+}
+
+/* Blinks: once, or twice in a row. */
+@keyframes blink-once {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.1); }
+}
+@keyframes blink-double {
+  0%, 40%, 100% { transform: scaleY(1); }
+  20%, 60% { transform: scaleY(0.1); }
+  80% { transform: scaleY(1); }
+}
+
+/* Talking: the mouth opens and shuts. */
+@keyframes talk {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+/* Aha: the bulb's glow swells, and a sparkle twinkles beside the head. */
+@keyframes bulb-glow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}
+@keyframes sparkle {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  30% { transform: scale(1.2) rotate(30deg); opacity: 1; }
+  60% { transform: scale(0.8) rotate(60deg); opacity: 1; }
+  100% { transform: scale(1) rotate(90deg); opacity: 1; }
 }
 
 /* A ten-frame dot or ring pops in (each one waits --delay). */
@@ -98,12 +165,6 @@ body {
 @keyframes fill-in {
   from { fill-opacity: 0; }
   to { fill-opacity: 1; }
-}
-
-/* Pip blinks: the eyes close for a moment every 4 s. */
-@keyframes blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
 }
 
 /* The welcome's highlight on Yes! and Oops!: a yellow ring that breathes. */
@@ -120,14 +181,38 @@ body {
 }
 
 .shake { animation: shake 300ms ease-in-out 1; }
-.bob { animation: bob 2s ease-in-out infinite; }
-.hop { animation: hop 300ms ease-out 1; }
 
-/* SVG parts scale around their own centre. */
-.pop, .pop-fill, .pip-blink {
+/* SVG parts move around their own box (transform-box: fill-box). */
+.pop, .pop-fill,
+.pip-body, .pip-nod, .pip-antenna, .pip-gaze,
+.pip-blink-once, .pip-blink-double,
+.pip-talk-loop, .pip-talk-word,
+.pip-arm-to-head, .pip-wave-arm, .pip-bulb-glow, .pip-sparkle {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* Body motions pivot at the feet; arms at the shoulder; the antenna at its base. */
+.pip-body { transform-origin: 50% 100%; }
+/* The left arm turns about its shoulder end (right of its box); the right arm about its left end. */
+.pip-arm-to-head { transform-origin: 100% 100%; }
+.pip-wave-arm { transform-origin: 0% 100%; }
+.pip-antenna { transform-origin: 0% 100%; }
+.pip-nod { transform-origin: 50% 80%; }
+
+.pip-bob { animation: bob 2.4s ease-in-out infinite; }
+.pip-hop { animation: hop 650ms cubic-bezier(0.3, 0.7, 0.4, 1) 1; }
+.pip-sway { animation: sway 1.2s ease-in-out 3; }
+.pip-wave-arm { animation: wave-arm 400ms ease-in-out 6; }
+.pip-arm-to-head { animation: arm-to-head 260ms ease-out 1; }
+.pip-nod { animation: nod 260ms ease-out 1; }
+.pip-antenna { animation: antenna-wiggle 7s ease-in-out infinite; }
+.pip-blink-once { animation: blink-once 160ms ease-in-out 1; }
+.pip-blink-double { animation: blink-double 420ms ease-in-out 1; }
+.pip-gaze { transition: transform 220ms ease-out; }
+.pip-talk-loop { animation: talk 280ms ease-in-out infinite; }
+.pip-talk-word { animation: talk 240ms ease-in-out 1; }
+.pip-bulb-glow { animation: bulb-glow 700ms ease-in-out 2; }
+.pip-sparkle { animation: sparkle 700ms ease-out 1 both; }
 .pop { animation: pop 220ms ease-out var(--delay, 0ms) both; }
 /* A highlighted ring: it pops in and its yellow fills in. */
 .pop-fill {
@@ -135,7 +220,6 @@ body {
     pop 220ms ease-out var(--delay, 0ms) both,
     fill-in 400ms ease-out var(--delay, 0ms) both;
 }
-.pip-blink { animation: blink 4s ease-in-out infinite; }
 .pip-tilt { transition: transform 200ms ease-out; }
 .dot-fill { animation: dot-fill 300ms ease-out 1; }
 /* The ring stays without motion; only the pulse stops under reduced motion. */
@@ -146,8 +230,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shake, .bob, .hop, .pop, .pop-fill, .pip-blink, .dot-fill, .intro-highlight { animation: none; }
-  .pip-tilt { transition: none; }
+  .shake, .pop, .pop-fill, .dot-fill, .intro-highlight { animation: none; }
+  /* Pip: every animation and transition off. Faces, arms, cheeks, the lit bulb,
+     the gaze and the sparkle still change, drawn still. */
+  .pip-bob, .pip-hop, .pip-sway, .pip-nod, .pip-antenna, .pip-blink-once, .pip-blink-double,
+  .pip-talk-word, .pip-arm-to-head, .pip-wave-arm, .pip-bulb-glow, .pip-sparkle { animation: none; }
+  /* The talking mouth holds half open instead of moving. */
+  .pip-talk-loop { animation: none; transform: scaleY(0.6); }
+  .pip-tilt, .pip-gaze { transition: none; }
   .chunky { transition: none; }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // speechSynthesis wrapper (05d, section 5d.5). `supported` is false during server
 // rendering and true in a browser that has window.speechSynthesis. `speak` does
@@ -48,12 +48,20 @@ function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null 
   return voices.find((v) => isEnUs(v) && v.name.includes("Natural")) ?? pickLocalVoice(voices);
 }
 
+// How often a stuck `speaking` is checked against speechSynthesis.speaking. Some
+// browsers (and some online voices) never fire `end`.
+const WATCHDOG_MS = 1000;
+
 export function useSpeech(enabled: boolean): {
   supported: boolean;
   speak: (text: string) => void;
   cancel: () => void;
+  speaking: boolean;      // P4: true from the utterance's start to its end
+  word: number | null;    // P4: words spoken so far, or null if no `boundary` event has fired
 } {
   const supported = useSyncExternalStore(subscribe, getSupported, getServerSupported);
+  const [speaking, setSpeaking] = useState(false);
+  const [word, setWord] = useState<number | null>(null);
 
   // Refs keep speak and cancel the same functions between renders, so an effect
   // that depends on them does not run again by itself.
@@ -84,9 +92,24 @@ export function useSpeech(enabled: boolean): {
     return () => synth.removeEventListener("voiceschanged", pick);
   }, [supported]);
 
+  // If the browser never fires `end`, stop showing Pip talking once the
+  // synthesizer itself says it is no longer speaking.
+  useEffect(() => {
+    if (!speaking) return;
+    const id = window.setInterval(() => {
+      if (!window.speechSynthesis.speaking) {
+        setSpeaking(false);
+        setWord(null);
+      }
+    }, WATCHDOG_MS);
+    return () => window.clearInterval(id);
+  }, [speaking]);
+
   const cancel = useCallback(() => {
     if (!getSupported()) return;
     window.speechSynthesis.cancel();
+    setSpeaking(false);
+    setWord(null);
   }, []);
 
   const speak = useCallback((text: string) => {
@@ -103,11 +126,34 @@ export function useSpeech(enabled: boolean): {
       utterance.rate = RATE;
       utterance.pitch = PITCH;
       if (voice) utterance.voice = voice;
+      // Only the utterance still current may change `speaking` or retry: when a
+      // newer line starts, the old one's late events are ignored.
+      const current = () => utteranceRef.current === utterance;
+      utterance.onstart = () => {
+        if (!current()) return;
+        setWord(null);
+        setSpeaking(true);
+      };
+      // Word boundaries drive Pip's mouth one word at a time. Many voices
+      // (most online ones) never fire them; Pip then uses a steady loop.
+      utterance.onboundary = (event) => {
+        if (!current() || (event.name && event.name !== "word")) return;
+        setWord((w) => (w ?? 0) + 1);
+      };
+      utterance.onend = () => {
+        if (!current()) return;
+        setSpeaking(false);
+        setWord(null);
+      };
       utterance.onerror = (event) => {
-        // Only the utterance still current may retry: a newer line wins.
-        if (!retry || utteranceRef.current !== utterance) return;
-        if (STOPPED_ERRORS.has(event.error) || !enabledRef.current) return;
-        say(localVoiceRef.current, false);
+        if (!current()) return;
+        const stopped = STOPPED_ERRORS.has(event.error);
+        if (retry && !stopped && enabledRef.current) {
+          say(localVoiceRef.current, false);
+          return;
+        }
+        setSpeaking(false);
+        setWord(null);
       };
       // Held in a ref so the browser does not garbage-collect it mid-sentence.
       utteranceRef.current = utterance;
@@ -123,5 +169,5 @@ export function useSpeech(enabled: boolean): {
   // Leaving the screen stops any speech still playing.
   useEffect(() => cancel, [cancel]);
 
-  return { supported, speak, cancel };
+  return { supported, speak, cancel, speaking, word };
 }

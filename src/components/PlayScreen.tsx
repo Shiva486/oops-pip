@@ -145,7 +145,7 @@ const MAIN = "flex flex-1 flex-col gap-2 p-2 md:justify-center";
 
 export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
   const { ready, events, settings, append } = useEventLog();
-  const { supported, speak, cancel } = useSpeech(settings.readAloud);
+  const { supported, speak, cancel, speaking, word } = useSpeech(settings.readAloud);
   const [play, setPlay] = useState<PlayState | null>(null);
   const [welcomeDone, setWelcomeDone] = useState(false);
   const [trickDone, setTrickDone] = useState(false);
@@ -390,7 +390,17 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
       ) : (
         <>
           <div className="flex min-h-[72px] items-center gap-2">
-            <Pip mood={mood} />
+            {/* P4 props only. Gaze: up while thinking, at the child for the verdict,
+                down at the answer while it is fixed. The sparkle marks an aha after
+                a fix; each digit typed is one nod. */}
+            <Pip
+              mood={mood}
+              speaking={speaking}
+              word={word}
+              look={play.phase === "thinking" ? "up" : play.phase === "fix" ? "down" : "child"}
+              sparkle={play.phase === "feedback" && item.mistakeId !== null && play.wrongTries < 2}
+              listen={play.phase === "fix" ? play.input.length : 0}
+            />
             <SpeechBubble text={text} />
           </div>
           {play.phase === "fix" ? (

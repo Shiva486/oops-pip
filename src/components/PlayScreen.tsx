@@ -9,10 +9,13 @@ import NumberPad from "@/components/NumberPad";
 import Pip from "@/components/Pip";
 import type { PipMood } from "@/components/Pip";
 import ProgressDots from "@/components/ProgressDots";
+import RoundEnd from "@/components/RoundEnd";
 import SpeechBubble from "@/components/SpeechBubble";
 import VerdictButtons from "@/components/VerdictButtons";
 import StrategyVisual from "@/components/visuals/StrategyVisual";
 import { useEventLog } from "@/hooks/useEventLog";
+import { deriveItems } from "@/lib/engine/derive";
+import { summarizeRound } from "@/lib/engine/mastery";
 import { isTutorial, planRound, ROUND_SIZE } from "@/lib/engine/planRound";
 import { mistakeWeight } from "@/lib/engine/weights";
 import type { PlayFlags } from "@/lib/flags";
@@ -49,7 +52,6 @@ const MISS_LINE = "Hmm, let's check together!";
 const NOT_YET_LINE = "Not yet. Look at the dots!";
 const TOGETHER_LINE = "Let's do it together!";
 const FALSE_ALARM_LINE = "Let's check with the dots! I got it right this time!";
-const ROUND_END_LINE = "Pip is getting it!";   // mastery comes in H6
 
 interface Say {
   text: string | null;
@@ -84,7 +86,8 @@ function say(play: PlayState, item: PlannedItem): Say {
         mood: "happy",
       };
     case "roundEnd":
-      return { text: ROUND_END_LINE, mood: "happy" };
+      // RoundEnd draws its own title and mood (it knows if the lesson is mastered).
+      return { text: null, mood: "happy" };
   }
 }
 
@@ -280,19 +283,14 @@ export default function PlayScreen({ lessonId, flags }: Props) {
       </header>
 
       {play.phase === "roundEnd" ? (
-        <section className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <Pip mood={mood} size={120} />
-          <h1 className="text-[28px] font-bold leading-tight">{text}</h1>
-          <button type="button" onClick={startRound} className={`${BIG_BUTTON} bg-[var(--next)]`}>
-            Play again ➜
-          </button>
-          <Link
-            href="/"
-            className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl border-4 border-[var(--ink)] bg-white text-[28px] font-bold"
-          >
-            <span aria-hidden="true">🏠</span> Pick a trick
-          </Link>
-        </section>
+        <RoundEnd
+          lesson={LESSONS[lessonId]}
+          summary={summarizeRound(
+            lessonId,
+            deriveItems(events).filter((r) => r.roundId === play.roundId),
+          )}
+          onPlayAgain={startRound}
+        />
       ) : (
         <>
           <div className="flex min-h-[72px] items-center gap-2">

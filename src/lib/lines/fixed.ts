@@ -11,7 +11,8 @@ import { validateLine } from "@/lib/lines/validate";
 // always `shownAnswer` from the math code (D1).
 const ANSWER_LINES: readonly ((n: number) => string)[] = [
   (n) => `Hmm... I think it's ${n}!`,
-  (n) => `I counted it up. I got ${n}!`,
+  // Fits both lessons: "counted it up" sounded wrong for Take away.
+  (n) => `I worked it out. I got ${n}!`,
   (n) => `Ooh, I know this! It's ${n}.`,
   (n) => `Hmm... my answer is ${n}!`,
 ];

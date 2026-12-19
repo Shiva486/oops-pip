@@ -5,6 +5,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 
 import LessonCard from "@/components/LessonCard";
 import Pip from "@/components/Pip";
+import { PipRowPlaceholder } from "@/components/PipPlaceholder";
 import SpeechBubble from "@/components/SpeechBubble";
 import Welcome from "@/components/Welcome";
 import { useEventLog } from "@/hooks/useEventLog";
@@ -47,6 +48,16 @@ export default function Home() {
     const first = items.find((item) => !item.mastery.mastered);
     return items.map((item) => ({ ...item, startHere: item === first }));
   }, [events]);
+
+  // Before the log is read we cannot know yet whether the welcome or the cards
+  // come next (P6): a still Pip in the row both screens start with.
+  if (!ready) {
+    return (
+      <main className="flex flex-1 flex-col gap-3 p-2" aria-busy="true">
+        <PipRowPlaceholder />
+      </main>
+    );
+  }
 
   if (showWelcome) {
     return (

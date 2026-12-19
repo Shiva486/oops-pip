@@ -7,6 +7,7 @@ import DebugPanel from "@/components/DebugPanel";
 import Equation from "@/components/Equation";
 import NumberPad from "@/components/NumberPad";
 import Pip from "@/components/Pip";
+import PlayPlaceholder, { PLAY_MAIN_CLASS } from "@/components/PipPlaceholder";
 import type { PipMood } from "@/components/Pip";
 import ProgressDots from "@/components/ProgressDots";
 import RoundEnd from "@/components/RoundEnd";
@@ -162,7 +163,8 @@ const BIG_BUTTON =
 
 // Phones fill the screen from the top. From 768 px the play area is centred
 // vertically (PlayScreen only; Home and Grown-ups still start at the top).
-const MAIN = "flex flex-1 flex-col gap-2 p-2 md:justify-center";
+// Shared with the loading placeholder, so both lay out the same way.
+const MAIN = PLAY_MAIN_CLASS;
 
 export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
   const { ready, events, settings, append } = useEventLog();
@@ -181,6 +183,7 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
   const started = useRef(false);        // guards the starting effect (dev runs effects twice)
   const roundsStarted = useRef(0);      // rounds started on this page visit
   const shownAt = useRef(0);            // when the current item appeared
+  const nextRef = useRef<HTMLButtonElement>(null);   // P6: focus moves here in feedback
 
   // The seed is ?seed= plus the rounds started on this visit. With no ?seed=, it
   // comes from the clock (05b, section 5b.3). All of this runs in effects and
@@ -336,6 +339,13 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
     speak(spokenText);
   }, [lineId, spokenText, speak, cancel]);
 
+  // P6: when feedback appears, focus moves to Next, so Enter or Space goes on
+  // to the next item. preventScroll: the screen never scrolls.
+  const feedbackId = play && play.phase === "feedback" ? `${play.roundId}:${play.index}` : null;
+  useEffect(() => {
+    if (feedbackId !== null) nextRef.current?.focus({ preventScroll: true });
+  }, [feedbackId]);
+
   if (ready && introStage !== "play") {
     return (
       <main className={MAIN}>
@@ -358,12 +368,8 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
   }
 
   if (!play || !said) {
-    // The log is not ready yet: Pip alone, no items.
-    return (
-      <main className="flex flex-1 items-center justify-center p-2">
-        <Pip mood="wave" size={96} />
-      </main>
-    );
+    // The log is not ready yet (P6): a still Pip where the real one will be.
+    return <PlayPlaceholder />;
   }
 
   const item = play.plan[play.index];
@@ -409,7 +415,9 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
           onPlayAgain={startRound}
         />
       ) : (
-        <>
+        // P6: a new item fades in over 150 ms (opacity only, so nothing moves;
+        // off under reduced motion). The key is the item, not the phase.
+        <div key={`${play.roundId}:${play.index}`} className="item-fade flex flex-col gap-2">
           <div className="flex min-h-[72px] items-center gap-2">
             {/* P4 props only. Gaze: up while thinking, at the child for the verdict,
                 down at the answer while it is fixed. The sparkle marks an aha after
@@ -463,11 +471,16 @@ export default function PlayScreen({ lessonId, flags, intro = false }: Props) {
             />
           )}
           {play.phase === "feedback" && (
-            <button type="button" onClick={onNext} className={`${BIG_BUTTON} chunky-primary`}>
+            <button
+              ref={nextRef}
+              type="button"
+              onClick={onNext}
+              className={`${BIG_BUTTON} chunky-primary`}
+            >
               Next ➜
             </button>
           )}
-        </>
+        </div>
       )}
 
       {flags.debug && (

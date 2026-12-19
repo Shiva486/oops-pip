@@ -208,6 +208,7 @@ interface Props {
   look?: PipLook;         // P4: where the eyes point
   sparkle?: boolean;      // P4: the aha reaction, a lit bulb and a sparkle
   listen?: number;        // P4: raised on each digit the child types; each change is one small nod
+  still?: boolean;        // P6: no motion at all (the loading placeholder)
 }
 
 // Pip: one inline SVG of plain shapes, no image file. A wide violet head with a
@@ -224,12 +225,14 @@ export default function Pip({
   look = "child",
   sparkle = false,
   listen = 0,
+  still = false,
 }: Props) {
   const shape = LOOKS[mood];
   const face = FACES[shape.face];
   const rem = `${size / 16}rem`;
   // Idle life runs only while Pip is calm: not talking and not reacting.
-  const calm = face.blink && !speaking && shape.motion !== "hop" && shape.motion !== "sway";
+  const calm = !still && face.blink && !speaking && shape.motion !== "hop" && shape.motion !== "sway";
+  const motion = still ? null : shape.motion;
   const idle = useIdleLife(calm);
   const gaze = GAZE[look];
   const glanceX = calm ? idle.glance * 3 : 0;
@@ -247,7 +250,7 @@ export default function Pip({
       className="shrink-0"
     >
       {/* The body group carries the one-off reactions; a new mood remounts it so a reaction plays again. */}
-      <g key={mood} className={`pip-body ${shape.motion ? `pip-${shape.motion}` : ""}`}>
+      <g key={mood} className={`pip-body ${motion ? `pip-${motion}` : ""}`}>
         {shape.ring && <circle cx={50} cy={50} r={50} className="stroke-sun" strokeWidth={4} fill="none" />}
         <ArmStub d={LEFT_ARM[shape.left]} className={shape.left === "head" ? "pip-arm-to-head" : undefined} />
         <ArmStub d={RIGHT_ARM[shape.right]} className={shape.motion === "sway" ? "pip-wave-arm" : undefined} />
@@ -268,7 +271,7 @@ export default function Pip({
           style={{ transform: `rotate(${face.tilt}deg)`, transformOrigin: "50px 44px", transformBox: "view-box" }}
         >
           <g key={`nod-${listen}`} className={listen > 0 ? "pip-nod" : undefined}>
-            <g className="pip-antenna">
+            <g className={still ? undefined : "pip-antenna"}>
               <path d="M56 20 L62 10" className={OUTLINE} {...LINE} />
               {lit && <circle cx={63} cy={8} r={9} className={`fill-sun ${sparkle ? "pip-bulb-glow" : ""}`} opacity={0.6} />}
               <circle

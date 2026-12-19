@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import PlayPlaceholder from "@/components/PipPlaceholder";
 import PlayScreen from "@/components/PlayScreen";
 import { introForced, parseFlags } from "@/lib/flags";
 import { PLAYABLE_LESSONS, isLessonId } from "@/lib/math/lessons";
@@ -25,7 +26,8 @@ async function Play(props: PageProps<"/play/[lessonId]">) {
 
 export default function PlayPage(props: PageProps<"/play/[lessonId]">) {
   return (
-    <Suspense fallback={null}>
+    // P6: a still Pip at the real Pip's place, instead of an empty page.
+    <Suspense fallback={<PlayPlaceholder />}>
       <Play {...props} />
     </Suspense>
   );

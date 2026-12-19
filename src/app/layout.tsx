@@ -9,6 +9,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // P6: the browser bar matches the page.
+  themeColor: "#fffbeb",   // --color-cream
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

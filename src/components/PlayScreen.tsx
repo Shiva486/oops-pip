@@ -25,6 +25,14 @@ import { mistakeWeight } from "@/lib/engine/weights";
 import type { PlayFlags } from "@/lib/flags";
 import { needsTrick } from "@/lib/intro/seen";
 import { STUCK_LINE } from "@/lib/lines/fallbacks";
+import {
+  FALSE_ALARM_LINE,
+  MISS_LINE,
+  NOT_YET_LINE,
+  TOGETHER_LINE,
+  answerLine,
+  withReaction,
+} from "@/lib/lines/fixed";
 import type { LineContext } from "@/lib/lines/keys";
 import type { LineSource } from "@/lib/lines/resolve";
 import { LESSONS } from "@/lib/math/lessons";
@@ -59,11 +67,7 @@ interface PlayState {
 const THINK_MS = 600;
 const LAST_INDEX = ROUND_SIZE - 1;
 
-// Fixed lines (02, section 2.4).
-const MISS_LINE = "Hmm, let's check together!";
-const NOT_YET_LINE = "Not yet. Look at the dots!";
-const TOGETHER_LINE = "Let's do it together!";
-const FALSE_ALARM_LINE = "Let's check with the dots! I got it right this time!";
+// The fixed lines live in src/lib/lines/fixed.ts (they replace 02, section 2.4).
 
 interface Say {
   text: string | null;
@@ -77,6 +81,14 @@ interface Resolved {
   source: LineSource | null;
 }
 
+// A line from the reviewed pack gets a reaction word in front ("Aha! ",
+// "Oops! ") when it has none (fixed.ts). Lines from the cache, the model or the
+// fallbacks are shown as they come.
+function warmed(line: Resolved, ctx: LineContext): string | null {
+  if (line.text === null || line.source !== "pack") return line.text;
+  return withReaction(line.text, ctx);
+}
+
 // What Pip says and how Pip looks (05d, section 5d.4). The "oops" line and the
 // "aha" line come from useLine; every other line is fixed text.
 function say(play: PlayState, item: PlannedItem, oops: Resolved, aha: Resolved): Say {
@@ -84,7 +96,8 @@ function say(play: PlayState, item: PlannedItem, oops: Resolved, aha: Resolved):
     case "thinking":
       return { text: null, mood: "thinking", source: null };
     case "verdict":
-      return { text: `I think it's ${item.shownAnswer}!`, mood: "idle", source: "fixed" };
+      // The wording depends on the item's position only, never on whether Pip is right.
+      return { text: answerLine(play.index, item.shownAnswer), mood: "idle", source: "fixed" };
     case "fix":
       if (play.wrongTries === 1) {
         return { text: NOT_YET_LINE, mood: "encouraging", source: "fixed" };
@@ -93,7 +106,11 @@ function say(play: PlayState, item: PlannedItem, oops: Resolved, aha: Resolved):
       if (item.mistakeId === "stuck" || item.mistakeId === null) {
         return { text: STUCK_LINE, mood: "surprised", source: "fixed" };
       }
-      return { text: oops.text, mood: "surprised", source: oops.source };
+      return {
+        text: warmed(oops, { kind: "oops", problem: item.problem, mistakeId: item.mistakeId }),
+        mood: "surprised",
+        source: oops.source,
+      };
     case "feedback":
       if (item.mistakeId === null && play.verdict === "oops") {
         return { text: FALSE_ALARM_LINE, mood: "happy", source: "fixed" };
@@ -101,7 +118,11 @@ function say(play: PlayState, item: PlannedItem, oops: Resolved, aha: Resolved):
       if (play.wrongTries === 2) {
         return { text: TOGETHER_LINE, mood: "encouraging", source: "fixed" };
       }
-      return { text: aha.text, mood: "happy", source: aha.source };
+      return {
+        text: warmed(aha, { kind: "aha", problem: item.problem, mistakeId: null }),
+        mood: "happy",
+        source: aha.source,
+      };
     case "roundEnd":
       // RoundEnd draws its own title and mood (it knows if the lesson is mastered).
       return { text: null, mood: "happy", source: null };

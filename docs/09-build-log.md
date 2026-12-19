@@ -171,5 +171,21 @@
 - Not checked: a blink caught on camera (they are random, 3–6 s apart); the mastery sway at the round end in a browser; the talking mouth with real speech; how the motion feels to a child.
 - Screenshots and measurements: `C:\Users\shiva\oops-pip-screenshots\p4\` (`pip-motion.json`, and the verdict, fix and feedback PNGs per size).
 - P4 is not committed.
+## P5 (warmer, more conversational lines; not in 06, asked for by the candidate)
+- Files: new `src/lib/lines/fixed.ts` and `fixed.test.ts` (7 tests). Edited: `src/lib/lines/fallbacks.ts` (copy only) and `src/components/PlayScreen.tsx` (imports the fixed lines; adds `warmed()` for pack lines; no change to phases, events or moods). **Not changed:** `prompts.ts`, `PROMPT_VERSION` (still 1), `src/data/lines.json` (the human-reviewed pack), `validate.ts`, the intro copy (P3).
+- **Deviation, 02 section 2.4 fixed lines (replaced):**
+  - Pip answers: was "I think it's {n}!". Now one of 4 wordings, picked by the item's position only (`index % 4`): "Hmm... I think it's {n}!", "I counted it up. I got {n}!", "Ooh, I know this! It's {n}.", "Hmm... my answer is {n}!". Every one commits to the answer (no question; tested).
+  - Miss: "Hmm, wait a second. Let's check with the dots!"
+  - Wrong try 1: "Good try! Let's look at the dots again." (not "So close!", because the answer may not be close).
+  - Wrong try 2: "That's a tricky one. Let's do it together!"
+  - False alarm: "Let's check the dots... Phew, I got this one right!"
+  - Tutorial catch (`STUCK_LINE`): "Oops! I stuck the numbers together. Good catch!"
+- **Deviation, 05c section 5c.1 fallbacks:** the oops fallbacks rotate the endings "Good catch!", "Thanks, teacher!" and "Silly me!" (two each, with the stuck line). The aha fallbacks start "Oh, I get it!" and join the two steps with a comma. The old `validate.test.ts` row that checks every fallback against every usable problem still passes, so the fallbacks use no number.
+- **Answer wording never hints at rightness:** `answerLine(index, shownAnswer)` takes no other input. A test plans 50 seeds × 2 lessons and checks that at every position both right and wrong items appear, and get the same wording.
+- **Reaction words on pack lines (no prompt change):** a pack line (`source: "pack"` only) gets "Aha! " or "Oops! " in front when it does not already start with a reaction word (oops, whoops, uh-oh, aha, ah, oh, ooh, hmm, wow, yay, phew, "I see"). The longer line must pass `validateLine` again (12 words, 80 characters, numbers…). If it does not, the reviewed line is shown unchanged. Result over the 153-line pack: 24 aha lines get "Aha! ". 13 aha lines are left as they are, because the prefix would make them 13 words. The 8 starting "I see!" are already warm. All 108 oops lines already start with "Oops!". A test checks that every pack line, wrapped or not, still passes every validator. Cache, model and fallback lines are shown as they come; the model's own words are never altered (D4).
+- Bubble fit (headless Chrome, production build; harness outside the repo). Every line the bubble can show was swapped into the bubble in its own phase: 4 answer wordings with a 3-digit answer, 117 fix lines (pack oops lines as wrapped, the stuck line, 6 oops fallbacks, miss and wrong-try-1) at the tallest fix screen (help level 2), and 49 feedback lines (pack aha lines as wrapped, the aha fallbacks, false alarm, wrong-try-2). 0 failures at 360x640, 768x1024 and 1366x768. Worst cases: fix at 360x640 ends at 621/640 (unchanged), 1001/1024 and 749/768. The bubble is at most 3 lines (77 px at the phone scale). The P3 intro flows still pass.
+- **Follow-up (deliberate, not done):** regenerate the pack with a warmer prompt, so the model's own lines read as one fluent thought ("Aha! 7 and 3 make 10, and 4 more is 14!") instead of two clipped sentences. That needs `PROMPT_VERSION = 2`, a 05c deviation (its prompts were to be copied exactly), up to 486 live calls, and a fresh human review of every line. The 12-word limit keeps lines short either way.
+- Checked: `npm test` 115 passing (108 + 7), `npx tsc --noEmit`, ESLint and `npm run build` exit 0. Not heard: how the new lines sound in the chosen voice.
+- P5 is not committed.
 
 
